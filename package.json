@@ -1,0 +1,47 @@
+{
+  "name": "kubolit",
+  "productName": "Kubolit",
+  "version": "1.0.0",
+  "description": "Минималистичный лаунчер Minecraft с поддержкой Microsoft, Ely.by и мод-загрузчиков (Fabric, Quilt, Forge, NeoForge)",
+  "author": "Kubolit",
+  "main": "src/main.js",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.18"
+  },
+  "devDependencies": {
+    "electron": "^38.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "ru.kubolit.launcher",
+    "productName": "Kubolit",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.ico",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Kubolit-${version}.exe"
+    }
+  }
+}

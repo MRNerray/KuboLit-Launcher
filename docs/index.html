@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubolit — минималистичный лаунчер Minecraft</title>
+<meta name="description" content="Kubolit — лаунчер Minecraft Java Edition на Electron: вход через Microsoft, Ely.by и офлайн-аккаунт, мод-загрузчики Fabric, Quilt, Forge и NeoForge, инстансы как в Prism Launcher и один портативный exe.">
+<meta name="theme-color" content="#0d0f17">
+<link rel="icon" href="icon.png">
+<style>
+  :root{
+    --bg:#0d0f17; --surface:#131624; --surface-2:#1a1e30; --input:#10131f;
+    --border:#282e47; --border-hi:#3d4667; --text:#f0f2fb; --muted:#97a0bc;
+    --accent:#8b6cf5; --accent-2:#c0a6ff; --on-accent:#0d0f17;
+    --accent-soft:#1e1b38; --accent-edge:#4d4087;
+    --font:"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0; background:var(--bg); color:var(--text); font-family:var(--font); font-size:16.5px; line-height:1.6; -webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  img{display:block; max-width:100%}
+  .wrap{width:min(1140px, calc(100% - 40px)); margin:0 auto}
+  section{scroll-margin-top:78px}
+
+  .nav{position:sticky; top:0; z-index:20; backdrop-filter:blur(12px);
+    background:color-mix(in srgb, var(--bg) 84%, transparent); border-bottom:1px solid var(--border)}
+  .nav-in{display:flex; align-items:center; gap:18px; height:62px}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:700; text-decoration:none; font-size:18px; white-space:nowrap}
+  .brand img{width:28px; height:28px; border-radius:6px}
+  .nav-links{display:flex; gap:22px; margin-left:auto; font-size:15px}
+  .nav-links a{color:var(--muted); text-decoration:none; transition:color .2s}
+  .nav-links a:hover{color:var(--accent-2)}
+  .btn{display:inline-flex; align-items:center; gap:9px; padding:10px 18px; border-radius:12px;
+    font-family:inherit; font-size:15px; font-weight:600; text-decoration:none; cursor:pointer;
+    border:1px solid transparent; background:none; color:var(--text);
+    transition:background-color .2s, border-color .2s, color .2s}
+  .btn:focus-visible, a:focus-visible, button:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  .btn svg{width:16px; height:16px; flex:none}
+  .btn-primary{background:var(--accent); color:var(--on-accent); box-shadow:0 10px 30px -12px var(--accent)}
+  .btn-primary:hover{filter:brightness(1.07)}
+  .btn-ghost{border-color:var(--border-hi); color:var(--text)}
+  .btn-ghost:hover{border-color:var(--accent); color:var(--accent-2)}
+  .btn-sm{padding:7px 12px; font-size:14px}
+
+  .lang{position:relative}
+  .lang-btn{padding:7px 11px}
+  .lang-btn svg{width:15px; height:15px}
+  .lang-menu{position:absolute; right:0; top:calc(100% + 8px); min-width:170px; padding:6px;
+    border:1px solid var(--border); background:var(--surface); box-shadow:0 20px 50px -20px #000; border-radius:12px; z-index:40; display:grid; gap:2px}
+  .lang-menu[hidden]{display:none}
+  .lang-menu button{display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%;
+    text-align:left; padding:8px 11px; border:0; border-radius:8px; background:transparent; color:var(--text); font:inherit; font-size:14.5px; cursor:pointer}
+  .lang-menu button:hover{background:var(--surface-2)}
+  .lang-menu button[aria-checked="true"]{color:var(--accent-2)}
+  .lang-menu button[aria-checked="true"]::after{content:"\2713"; font-size:12px}
+
+  .hero{position:relative; overflow:hidden; padding:84px 0 60px; border-bottom:1px solid var(--border)}
+  .hero::before{content:""; position:absolute; inset:-220px -100px auto -100px; height:620px; pointer-events:none;
+    background:
+      radial-gradient(520px 320px at 74% 30%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 70%),
+      radial-gradient(430px 260px at 22% 12%, color-mix(in srgb, var(--accent-2) 12%, transparent), transparent 70%);
+    filter:blur(10px); opacity:.9}
+  .hero-in{position:relative; display:grid; grid-template-columns:1.15fr .85fr; gap:44px; align-items:center}
+  .kicker{display:inline-flex; align-items:center; gap:8px; font-size:13.5px; color:var(--muted);
+    border:1px solid var(--border); border-radius:999px; padding:5px 12px; background:color-mix(in srgb, var(--surface) 70%, transparent)}
+  .kicker i{width:7px; height:7px; border-radius:50%; background:var(--accent); display:block}
+  h1{font-size:clamp(34px, 4.6vw, 54px); line-height:1.07; letter-spacing:-.03em; margin:20px 0 16px; font-weight:800}
+  h1 .hl{color:var(--accent); background:linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent));
+    background-size:220% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent}
+  .lead{font-size:18px; color:var(--muted); margin:0 0 26px; max-width:56ch}
+  .cta-row{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px}
+  .cta-row .btn{padding:12px 20px; font-size:15.5px}
+  .fine{font-size:13.5px; color:var(--muted); margin:0}
+  .shot{border:1px solid var(--border-hi); background:var(--surface); border-radius:20px; padding:26px; text-align:center; box-shadow:0 30px 80px -36px #000}
+  .shot img{width:132px; height:132px; margin:0 auto 14px; border-radius:22px}
+  .shot b{display:block; font-size:20px; letter-spacing:.01em}
+  .shot span{font-size:13.5px; color:var(--muted)}
+
+  .sec{padding:64px 0 0}
+  h2{font-size:clamp(26px, 3vw, 36px); letter-spacing:-.02em; margin:0 0 8px; font-weight:800}
+  .sec-lead{color:var(--muted); margin:0 0 26px; max-width:64ch; font-size:16.5px}
+  .cards{display:grid; grid-template-columns:repeat(3, 1fr); gap:18px}
+  .card{border:1px solid var(--border); background:linear-gradient(180deg, var(--surface-2), var(--surface)); border-radius:20px; padding:22px}
+  .card h3{margin:0 0 8px; font-size:19px}
+  .card p{margin:0; color:var(--muted); font-size:14.5px}
+  .ico{width:42px; height:42px; border-radius:12px; display:grid; place-items:center; margin-bottom:14px;
+    background:var(--accent-soft); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent-edge)}
+  .ico svg{width:20px; height:20px}
+  .steps{list-style:none; margin:0; padding:0; display:grid; gap:10px; counter-reset:st}
+  .steps li{counter-increment:st; position:relative; padding:12px 16px 12px 50px; border:1px solid var(--border); border-radius:14px;
+    background:var(--surface); color:var(--muted); font-size:15px}
+  .steps li::before{content:counter(st); position:absolute; left:14px; top:11px; width:24px; height:24px; border-radius:50%;
+    display:grid; place-items:center; background:var(--accent-soft); color:var(--accent); font-weight:700; font-size:13px; box-shadow:inset 0 0 0 1px var(--accent-edge)}
+  .note{margin:16px 0 0; border-left:2px solid var(--accent); padding:6px 0 6px 14px; color:var(--muted); font-size:14px}
+  code{font-family:ui-monospace, Consolas, monospace; font-size:.92em; color:var(--accent-2);
+    background:color-mix(in srgb, var(--surface-2) 80%, transparent); padding:1px 6px; border-radius:6px; border:1px solid var(--border)}
+
+  .foot{margin-top:72px; border-top:1px solid var(--border); padding:26px 0; color:var(--muted); font-size:14px}
+  .foot-in{display:flex; flex-wrap:wrap; gap:10px 22px; justify-content:space-between; align-items:center}
+  .foot a{color:var(--muted); text-decoration:none}
+  .foot a:hover{color:var(--accent-2)}
+
+  @media (max-width:980px){
+    .hero-in{grid-template-columns:1fr; gap:30px}
+    .cards{grid-template-columns:1fr}
+  }
+  @media (max-width:760px){
+    .nav-links{display:none}
+    .nav-in{gap:10px}
+    .hero{padding:64px 0 44px}
+    .sec{padding:48px 0 0}
+  }
+  @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto} }
+</style>
+</head>
+<body id="top">
+
+<nav class="nav" aria-label="Kubolit">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top"><img src="icon.png" alt="" width="28" height="28"><span>Kubolit</span></a>
+    <div class="nav-links">
+      <a href="#features" data-i18n="nav.features">Возможности</a>
+      <a href="#start" data-i18n="nav.start">Запуск</a>
+      <a href="#data" data-i18n="nav.data">Данные</a>
+    </div>
+    <div class="lang">
+      <button class="btn btn-ghost btn-sm lang-btn" id="langBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Язык">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>
+        <span id="langLabel">Русский</span>
+      </button>
+      <div class="lang-menu" id="langMenu" role="menu" hidden></div>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="https://github.com/MRNerray/KuboLit-Launcher" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2.02c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .96-.31 3.15 1.18a10.9 10.9 0 0 1 5.74 0c2.19-1.49 3.15-1.18 3.15-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.43-2.69 5.41-5.24 5.69.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+      <span>GitHub</span>
+    </a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-in">
+    <div>
+      <span class="kicker"><i></i><span data-i18n="hero.kicker">Kubolit 1.0.0 · Windows 10/11 · Minecraft Java Edition</span></span>
+      <h1 data-i18n-html="hero.title">Минималистичный лаунчер <span class="hl">Minecraft</span></h1>
+      <p class="lead" data-i18n="hero.lead">Kubolit — лаунчер Minecraft Java Edition на Electron: вход через Microsoft, Ely.by и офлайн-аккаунт, мод-загрузчики Fabric, Quilt, Forge и NeoForge, инстансы как в Prism Launcher и один портативный exe.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/MRNerray/KuboLit-Launcher/releases/latest/download/Kubolit-1.0.0.exe" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+          <span data-i18n="hero.cta.download">Скачать .exe</span>
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/MRNerray/KuboLit-Launcher" target="_blank" rel="noopener" data-i18n="hero.cta.github">Исходный код</a>
+      </div>
+      <p class="fine" data-i18n="hero.fine">Windows 10/11 x64 · портативный exe · GPL-3.0-only</p>
+    </div>
+    <div class="shot">
+      <img src="icon.png" alt="Иконка Kubolit" width="132" height="132">
+      <b>Kubolit</b>
+      <span data-i18n="hero.card">инстансы · загрузчики · аккаунты</span>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="sec" id="features">
+  <div class="wrap">
+    <h2 data-i18n="features.h2">Что умеет</h2>
+    <p class="sec-lead" data-i18n="features.lead">Всё, что нужно для игры в Minecraft Java Edition, — в одном окне и без установки.</p>
+    <div class="cards">
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/></svg></div>
+        <h3 data-i18n="f1.t">Инстансы</h3>
+        <p data-i18n="f1.d">У каждого инстанса своя версия, загрузчик, память, Java, моды, миры и заметки — отдельная папка .minecraft; общие библиотеки и ресурсы не дублируются.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+        <h3 data-i18n="f2.t">Аккаунты и скины</h3>
+        <p data-i18n="f2.d">Вход через Microsoft и Ely.by (Device Code Flow) или офлайн-аккаунт; смена скина для Microsoft — PNG 64×64 или 64×32, классическая или тонкие руки.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></div>
+        <h3 data-i18n="f3.t">Загрузчики</h3>
+        <p data-i18n="f3.d">Ванилла, Fabric, Quilt, Forge и NeoForge — установка из официальных мета-API и установщиков с проверкой совместимости с версией.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg></div>
+        <h3 data-i18n="f4.t">Версии Minecraft</h3>
+        <p data-i18n="f4.d">Полный список версий с piston-meta: релизы, снапшоты и старые, поиск и фильтры, «Последний релиз» и «Установлена», объём и требуемая Java.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></div>
+        <h3 data-i18n="f5.t">«Что нового»</h3>
+        <p data-i18n="f5.d">Описание изменений версии из русской Minecraft Wiki: нововведения, изменения и исправления — с кэшем на 7 дней.</p>
+      </article>
+      <article class="card">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></div>
+        <h3 data-i18n="f6.t">Java и загрузка</h3>
+        <p data-i18n="f6.d">Сама скачает JRE Temurin нужной версии, проверит SHA-1 файлов и покажет прогресс; портативный exe ничего не устанавливает.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="start">
+  <div class="wrap">
+    <h2 data-i18n="start.h2">Запуск</h2>
+    <p class="sec-lead" data-i18n="start.lead">Портативный exe для Windows 10/11 x64 (около 90 МБ) — установка не нужна.</p>
+    <ol class="steps">
+      <li data-i18n="start.s1">Скачайте Kubolit-1.0.0.exe из релизов GitHub.</li>
+      <li data-i18n="start.s2">Запустите файл — лаунчер сразу готов к работе; настройки и игра хранятся в %APPDATA%\Kubolit\.</li>
+      <li data-i18n="start.s3">Войдите в Microsoft, Ely.by или офлайн-аккаунт и создайте инстанс: выберите версию и загрузчик.</li>
+      <li data-i18n="start.s4">Из исходников: npm install, затем npm start (нужен Node.js 18+); сборка exe — npm run dist.</li>
+    </ol>
+    <p class="note" data-i18n="start.note">Сборка без цифровой подписи — при первом запуске SmartScreen может предупредить. Автообновления в exe нет.</p>
+  </div>
+</section>
+
+<section class="sec" id="data">
+  <div class="wrap">
+    <h2 data-i18n="data.h2">Где хранятся данные</h2>
+    <p class="sec-lead" data-i18n="data.p">Настройки, аккаунт, кэш «Что нового» и папка игры лежат в <code>%APPDATA%\Kubolit\</code> (или по пути из переменной <code>KUBOLIT_USER_DATA</code>): общие версии, библиотеки, ресурсы и Java — в <code>game\</code>, инстансы — в <code>game\instances\&lt;инстанс&gt;\.minecraft</code>.</p>
+    <p class="note" data-i18n="data.note">Прежнее название лаунчера — Minimal Launcher: при первом запуске Kubolit данные из %APPDATA%\Minimal Launcher\ переносятся автоматически.</p>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <span>© 2026 MRNerray · Critica</span>
+    <span>
+      <a href="https://github.com/MRNerray/KuboLit-Launcher" target="_blank" rel="noopener">GitHub</a> ·
+      <a href="https://github.com/MRNerray/KuboLit-Launcher/releases" target="_blank" rel="noopener" data-i18n="foot.releases">Релизы</a> ·
+      <a href="https://mrnerray.github.io/" target="_blank" rel="noopener">MRNerray</a>
+    </span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+  var L = {"ru":{"page.title":"Kubolit — минималистичный лаунчер Minecraft","page.desc":"Kubolit — лаунчер Minecraft Java Edition на Electron: вход через Microsoft, Ely.by и офлайн-аккаунт, мод-загрузчики Fabric, Quilt, Forge и NeoForge, инстансы как в Prism Launcher и один портативный exe.","lang.label":"Язык","nav.features":"Возможности","nav.start":"Запуск","nav.data":"Данные","hero.kicker":"Kubolit 1.0.0 · Windows 10/11 · Minecraft Java Edition","hero.title":"Минималистичный лаунчер <span class=\"hl\">Minecraft</span>","hero.lead":"Kubolit — лаунчер Minecraft Java Edition на Electron: вход через Microsoft, Ely.by и офлайн-аккаунт, мод-загрузчики Fabric, Quilt, Forge и NeoForge, инстансы как в Prism Launcher и один портативный exe.","hero.cta.download":"Скачать .exe","hero.cta.github":"Исходный код","hero.fine":"Windows 10/11 x64 · портативный exe · GPL-3.0-only","hero.card":"инстансы · загрузчики · аккаунты","features.h2":"Что умеет","features.lead":"Всё, что нужно для игры в Minecraft Java Edition, — в одном окне и без установки.","f1.t":"Инстансы","f1.d":"У каждого инстанса своя версия, загрузчик, память, Java, моды, миры и заметки — отдельная папка .minecraft; общие библиотеки и ресурсы не дублируются.","f2.t":"Аккаунты и скины","f2.d":"Вход через Microsoft и Ely.by (Device Code Flow) или офлайн-аккаунт; смена скина для Microsoft — PNG 64×64 или 64×32, классическая или тонкие руки.","f3.t":"Загрузчики","f3.d":"Ванилла, Fabric, Quilt, Forge и NeoForge — установка из официальных мета-API и установщиков с проверкой совместимости с версией.","f4.t":"Версии Minecraft","f4.d":"Полный список версий с piston-meta: релизы, снапшоты и старые, поиск и фильтры, «Последний релиз» и «Установлена», объём и требуемая Java.","f5.t":"«Что нового»","f5.d":"Описание изменений версии из русской Minecraft Wiki: нововведения, изменения и исправления — с кэшем на 7 дней.","f6.t":"Java и загрузка","f6.d":"Сама скачает JRE Temurin нужной версии, проверит SHA-1 файлов и покажет прогресс; портативный exe ничего не устанавливает.","start.h2":"Запуск","start.lead":"Портативный exe для Windows 10/11 x64 (около 90 МБ) — установка не нужна.","start.s1":"Скачайте Kubolit-1.0.0.exe из релизов GitHub.","start.s2":"Запустите файл — лаунчер сразу готов к работе; настройки и игра хранятся в %APPDATA%\\Kubolit\\.","start.s3":"Войдите в Microsoft, Ely.by или офлайн-аккаунт и создайте инстанс: выберите версию и загрузчик.","start.s4":"Из исходников: npm install, затем npm start (нужен Node.js 18+); сборка exe — npm run dist.","start.note":"Сборка без цифровой подписи — при первом запуске SmartScreen может предупредить. Автообновления в exe нет.","data.h2":"Где хранятся данные","data.p":"Настройки, аккаунт, кэш «Что нового» и папка игры лежат в <code>%APPDATA%\\Kubolit\\</code> (или по пути из переменной <code>KUBOLIT_USER_DATA</code>): общие версии, библиотеки, ресурсы и Java — в <code>game\\</code>, инстансы — в <code>game\\instances\\&lt;инстанс&gt;\\.minecraft</code>.","data.note":"Прежнее название лаунчера — Minimal Launcher: при первом запуске Kubolit данные из %APPDATA%\\Minimal Launcher\\ переносятся автоматически.","foot.releases":"Релизы"},"en":{"page.title":"Kubolit — a minimal Minecraft launcher","page.desc":"Kubolit is a Minecraft Java Edition launcher on Electron: sign in with Microsoft, Ely.by or offline, mod loaders Fabric, Quilt, Forge and NeoForge, Prism-style instances and a single portable exe.","lang.label":"Language","nav.features":"Features","nav.start":"Quick start","nav.data":"Data","hero.kicker":"Kubolit 1.0.0 · Windows 10/11 · Minecraft Java Edition","hero.title":"A minimal <span class=\"hl\">Minecraft</span> launcher","hero.lead":"Kubolit is a Minecraft Java Edition launcher built on Electron: sign in with Microsoft, Ely.by or an offline account, use Fabric, Quilt, Forge and NeoForge mod loaders, manage instances like in Prism Launcher — all in a single portable exe.","hero.cta.download":"Download .exe","hero.cta.github":"Source code","hero.fine":"Windows 10/11 x64 · portable exe · GPL-3.0-only","hero.card":"instances · loaders · accounts","features.h2":"What it can do","features.lead":"Everything you need to play Minecraft Java Edition — in one window and without installation.","f1.t":"Instances","f1.d":"Every instance has its own version, loader, memory, Java, mods, worlds and notes in a separate .minecraft folder; shared libraries and assets are not duplicated.","f2.t":"Accounts and skins","f2.d":"Sign in with Microsoft and Ely.by (Device Code Flow) or an offline account; skin upload for Microsoft — PNG 64×64 or 64×32, classic or slim.","f3.t":"Loaders","f3.d":"Vanilla, Fabric, Quilt, Forge and NeoForge — installed from the official meta APIs and installers with version compatibility checks.","f4.t":"Minecraft versions","f4.d":"The full list of versions from piston-meta: releases, snapshots and old versions, search and filters, «Latest release» and «Installed» badges, size and required Java.","f5.t":"«What's new»","f5.d":"Version changelog from the Russian Minecraft Wiki: additions, changes and fixes — cached for 7 days.","f6.t":"Java and downloads","f6.d":"Downloads the required Temurin JRE itself, verifies SHA-1 checksums and shows progress; the portable exe installs nothing.","start.h2":"Quick start","start.lead":"Portable exe for Windows 10/11 x64 (about 90 MB) — no installation needed.","start.s1":"Download Kubolit-1.0.0.exe from GitHub Releases.","start.s2":"Run the file — the launcher is ready; settings and the game are stored in %APPDATA%\\Kubolit\\.","start.s3":"Sign in with Microsoft, Ely.by or an offline account and create an instance: choose a version and a loader.","start.s4":"From source: npm install, then npm start (Node.js 18+ required); build the exe with npm run dist.","start.note":"The build is not digitally signed — SmartScreen may warn on first launch. There is no auto-update in the exe.","data.h2":"Where data is stored","data.p":"Settings, the account, the «What's new» cache and the game folder live in <code>%APPDATA%\\Kubolit\\</code> (or the path from <code>KUBOLIT_USER_DATA</code>): shared versions, libraries, assets and Java in <code>game\\</code>, instances in <code>game\\instances\\&lt;instance&gt;\\.minecraft</code>.","data.note":"The launcher's former name is Minimal Launcher: on first launch Kubolit moves the data from %APPDATA%\\Minimal Launcher\\ automatically.","foot.releases":"Releases"},"de":{"page.title":"Kubolit — minimalistischer Minecraft-Launcher","page.desc":"Kubolit ist ein Launcher für Minecraft Java Edition auf Electron: Anmeldung über Microsoft, Ely.by oder offline, Mod-Loader Fabric, Quilt, Forge und NeoForge, Instanzen wie in Prism Launcher und eine portable EXE.","lang.label":"Sprache","nav.features":"Funktionen","nav.start":"Start","nav.data":"Daten","hero.kicker":"Kubolit 1.0.0 · Windows 10/11 · Minecraft Java Edition","hero.title":"Minimalistischer <span class=\"hl\">Minecraft</span>-Launcher","hero.lead":"Kubolit ist ein Launcher für Minecraft Java Edition auf Electron: Anmeldung über Microsoft, Ely.by oder ein Offline-Konto, Mod-Loader Fabric, Quilt, Forge und NeoForge, Instanzen wie in Prism Launcher — alles in einer portablen EXE.","hero.cta.download":"EXE herunterladen","hero.cta.github":"Quellcode","hero.fine":"Windows 10/11 x64 · portable EXE · GPL-3.0-only","hero.card":"Instanzen · Loader · Konten","features.h2":"Was er kann","features.lead":"Alles für Minecraft Java Edition — in einem Fenster und ohne Installation.","f1.t":"Instanzen","f1.d":"Jede Instanz hat eigene Version, Loader, Speicher, Java, Mods, Welten und Notizen in einem eigenen .minecraft-Ordner; Bibliotheken und Assets werden nicht doppelt gespeichert.","f2.t":"Konten und Skins","f2.d":"Anmeldung über Microsoft und Ely.by (Device Code Flow) oder ein Offline-Konto; Skin-Upload für Microsoft — PNG 64×64 oder 64×32, klassisch oder schlank.","f3.t":"Loader","f3.d":"Vanilla, Fabric, Quilt, Forge und NeoForge — Installation über die offiziellen Meta-APIs und Installer mit Versionsprüfung.","f4.t":"Minecraft-Versionen","f4.d":"Die vollständige Versionsliste von piston-meta: Releases, Snapshots und alte Versionen, Suche und Filter, «Letztes Release» und «Installiert», Größe und benötigte Java.","f5.t":"«Was ist neu»","f5.d":"Änderungen der Version aus dem russischen Minecraft-Wiki: Neuerungen, Änderungen und Fehlerbehebungen — 7 Tage lang im Cache.","f6.t":"Java und Downloads","f6.d":"Lädt die passende Temurin-JRE selbst herunter, prüft SHA-1 und zeigt den Fortschritt; die portable EXE installiert nichts.","start.h2":"Start","start.lead":"Portable EXE für Windows 10/11 x64 (ca. 90 MB) — keine Installation nötig.","start.s1":"Laden Sie Kubolit-1.0.0.exe von GitHub Releases herunter.","start.s2":"Starten Sie die Datei — der Launcher ist sofort einsatzbereit; Einstellungen und Spiel liegen in %APPDATA%\\Kubolit\\.","start.s3":"Melden Sie sich über Microsoft, Ely.by oder ein Offline-Konto an und erstellen Sie eine Instanz: Version und Loader wählen.","start.s4":"Aus dem Quellcode: npm install, dann npm start (Node.js 18+ nötig); EXE bauen mit npm run dist.","start.note":"Die Build ist nicht digital signiert — SmartScreen kann beim ersten Start warnen. Auto-Updates gibt es in der EXE nicht.","data.h2":"Wo die Daten liegen","data.p":"Einstellungen, Konto, «Was ist neu»-Cache und Spielordner liegen in <code>%APPDATA%\\Kubolit\\</code> (oder im Pfad aus <code>KUBOLIT_USER_DATA</code>): gemeinsame Versionen, Bibliotheken, Assets und Java in <code>game\\</code>, Instanzen in <code>game\\instances\\&lt;Instanz&gt;\\.minecraft</code>.","data.note":"Der frühere Name des Launchers ist Minimal Launcher: beim ersten Start verschiebt Kubolit die Daten aus %APPDATA%\\Minimal Launcher\\ automatisch.","foot.releases":"Releases"},"fr":{"page.title":"Kubolit — un lanceur Minecraft minimaliste","page.desc":"Kubolit est un lanceur Minecraft Java Edition sur Electron : connexion avec Microsoft, Ely.by ou hors ligne, mods loaders Fabric, Quilt, Forge et NeoForge, instances comme dans Prism Launcher et un seul exe portable.","lang.label":"Langue","nav.features":"Fonctionnalités","nav.start":"Démarrage","nav.data":"Données","hero.kicker":"Kubolit 1.0.0 · Windows 10/11 · Minecraft Java Edition","hero.title":"Un lanceur <span class=\"hl\">Minecraft</span> minimaliste","hero.lead":"Kubolit est un lanceur Minecraft Java Edition sur Electron : connexion avec Microsoft, Ely.by ou un compte hors ligne, mods loaders Fabric, Quilt, Forge et NeoForge, instances comme dans Prism Launcher — le tout dans un seul exe portable.","hero.cta.download":"Télécharger l'exe","hero.cta.github":"Code source","hero.fine":"Windows 10/11 x64 · exe portable · GPL-3.0-only","hero.card":"instances · loaders · comptes","features.h2":"Ce qu'il sait faire","features.lead":"Tout pour jouer à Minecraft Java Edition — dans une seule fenêtre et sans installation.","f1.t":"Instances","f1.d":"Chaque instance a sa version, son loader, sa mémoire, sa Java, ses mods, ses mondes et ses notes dans un dossier .minecraft séparé ; bibliothèques et ressources partagées ne sont pas dupliquées.","f2.t":"Comptes et skins","f2.d":"Connexion avec Microsoft et Ely.by (Device Code Flow) ou compte hors ligne ; changement de skin pour Microsoft — PNG 64×64 ou 64×32, classique ou slim.","f3.t":"Loaders","f3.d":"Vanilla, Fabric, Quilt, Forge et NeoForge — installation via les API meta et installeurs officiels avec vérification de compatibilité.","f4.t":"Versions de Minecraft","f4.d":"Liste complète des versions depuis piston-meta : releases, snapshots et anciennes, recherche et filtres, badges « Dernière release » et « Installée », taille et Java requise.","f5.t":"« Nouveautés »","f5.d":"Changements de la version depuis le wiki Minecraft russe : nouveautés, changements et corrections — en cache 7 jours.","f6.t":"Java et téléchargements","f6.d":"Télécharge elle-même le JRE Temurin requis, vérifie les SHA-1 et affiche la progression ; l'exe portable n'installe rien.","start.h2":"Démarrage","start.lead":"Exe portable pour Windows 10/11 x64 (environ 90 Mo) — aucune installation nécessaire.","start.s1":"Téléchargez Kubolit-1.0.0.exe depuis les releases GitHub.","start.s2":"Lancez le fichier — le lanceur est prêt ; les réglages et le jeu sont dans %APPDATA%\\Kubolit\\.","start.s3":"Connectez-vous avec Microsoft, Ely.by ou un compte hors ligne et créez une instance : choisissez la version et le loader.","start.s4":"Depuis les sources : npm install, puis npm start (Node.js 18+ requis) ; build de l'exe : npm run dist.","start.note":"La build n'est pas signée numériquement — SmartScreen peut prévenir au premier lancement. Pas de mise à jour automatique dans l'exe.","data.h2":"Où sont stockées les données","data.p":"Réglages, compte, cache « Nouveautés » et dossier du jeu dans <code>%APPDATA%\\Kubolit\\</code> (ou le chemin de <code>KUBOLIT_USER_DATA</code>) : versions, bibliothèques, ressources et Java communs dans <code>game\\</code>, instances dans <code>game\\instances\\&lt;instance&gt;\\.minecraft</code>.","data.note":"Ancien nom du lanceur — Minimal Launcher : au premier lancement, Kubolit déplace automatiquement les données depuis %APPDATA%\\Minimal Launcher\\.","foot.releases":"Releases"},"es":{"page.title":"Kubolit — un lanzador de Minecraft minimalista","page.desc":"Kubolit es un lanzador de Minecraft Java Edition en Electron: inicio de sesión con Microsoft, Ely.by u offline, loaders Fabric, Quilt, Forge y NeoForge, instancias como en Prism Launcher y un único exe portátil.","lang.label":"Idioma","nav.features":"Funciones","nav.start":"Inicio","nav.data":"Datos","hero.kicker":"Kubolit 1.0.0 · Windows 10/11 · Minecraft Java Edition","hero.title":"Un lanzador de <span class=\"hl\">Minecraft</span> minimalista","hero.lead":"Kubolit es un lanzador de Minecraft Java Edition en Electron: inicio de sesión con Microsoft, Ely.by o una cuenta offline, loaders Fabric, Quilt, Forge y NeoForge, instancias como en Prism Launcher — todo en un único exe portátil.","hero.cta.download":"Descargar exe","hero.cta.github":"Código fuente","hero.fine":"Windows 10/11 x64 · exe portátil · GPL-3.0-only","hero.card":"instancias · loaders · cuentas","features.h2":"Qué sabe hacer","features.lead":"Todo lo necesario para jugar a Minecraft Java Edition: en una sola ventana y sin instalación.","f1.t":"Instancias","f1.d":"Cada instancia tiene su versión, loader, memoria, Java, mods, mundos y notas en su propia carpeta .minecraft; las bibliotecas y recursos comunes no se duplican.","f2.t":"Cuentas y skins","f2.d":"Inicio de sesión con Microsoft y Ely.by (Device Code Flow) o cuenta offline; cambio de skin para Microsoft: PNG 64×64 o 64×32, clásica o slim.","f3.t":"Loaders","f3.d":"Vanilla, Fabric, Quilt, Forge y NeoForge: instalación desde las API meta y los instaladores oficiales con comprobación de compatibilidad.","f4.t":"Versiones de Minecraft","f4.d":"Lista completa de versiones desde piston-meta: releases, snapshots y antiguas, búsqueda y filtros, distintivos «Último release» e «Instalada», tamaño y Java requerida.","f5.t":"«Novedades»","f5.d":"Cambios de la versión desde la wiki de Minecraft en ruso: novedades, cambios y correcciones, con caché de 7 días.","f6.t":"Java y descargas","f6.d":"Descarga ella misma el JRE Temurin necesario, verifica los SHA-1 y muestra el progreso; el exe portátil no instala nada.","start.h2":"Inicio","start.lead":"Exe portátil para Windows 10/11 x64 (unos 90 MB): no hace falta instalación.","start.s1":"Descarga Kubolit-1.0.0.exe de las releases de GitHub.","start.s2":"Ejecuta el archivo: el lanzador está listo; los ajustes y el juego se guardan en %APPDATA%\\Kubolit\\.","start.s3":"Inicia sesión con Microsoft, Ely.by o una cuenta offline y crea una instancia: elige versión y loader.","start.s4":"Desde el código: npm install, luego npm start (se necesita Node.js 18+); compilar el exe: npm run dist.","start.note":"La compilación no está firmada digitalmente: SmartScreen puede avisar en el primer inicio. No hay actualizaciones automáticas en el exe.","data.h2":"Dónde se guardan los datos","data.p":"Ajustes, cuenta, caché de «Novedades» y carpeta del juego en <code>%APPDATA%\\Kubolit\\</code> (o la ruta de <code>KUBOLIT_USER_DATA</code>): versiones, bibliotecas, recursos y Java comunes en <code>game\\</code>, instancias en <code>game\\instances\\&lt;instancia&gt;\\.minecraft</code>.","data.note":"Nombre anterior del lanzador: Minimal Launcher; en el primer inicio Kubolit mueve automáticamente los datos desde %APPDATA%\\Minimal Launcher\\.","foot.releases":"Releases"},"pt":{"page.title":"Kubolit — um launcher minimalista de Minecraft","page.desc":"Kubolit é um launcher de Minecraft Java Edition em Electron: login com Microsoft, Ely.by ou offline, loaders Fabric, Quilt, Forge e NeoForge, instâncias como no Prism Launcher e um único exe portátil.","lang.label":"Idioma","nav.features":"Recursos","nav.start":"Início","nav.data":"Dados","hero.kicker":"Kubolit 1.0.0 · Windows 10/11 · Minecraft Java Edition","hero.title":"Um launcher <span class=\"hl\">Minecraft</span> minimalista","hero.lead":"Kubolit é um launcher de Minecraft Java Edition em Electron: login com Microsoft, Ely.by ou conta offline, loaders Fabric, Quilt, Forge e NeoForge, instâncias como no Prism Launcher — tudo em um único exe portátil.","hero.cta.download":"Baixar exe","hero.cta.github":"Código-fonte","hero.fine":"Windows 10/11 x64 · exe portátil · GPL-3.0-only","hero.card":"instâncias · loaders · contas","features.h2":"O que ele faz","features.lead":"Tudo o que você precisa para jogar Minecraft Java Edition — em uma janela e sem instalação.","f1.t":"Instâncias","f1.d":"Cada instância tem sua própria versão, loader, memória, Java, mods, mundos e notas em uma pasta .minecraft separada; bibliotecas e recursos compartilhados não são duplicados.","f2.t":"Contas e skins","f2.d":"Login com Microsoft e Ely.by (Device Code Flow) ou conta offline; troca de skin para Microsoft — PNG 64×64 ou 64×32, clássica ou slim.","f3.t":"Loaders","f3.d":"Vanilla, Fabric, Quilt, Forge e NeoForge — instalados via APIs meta e instaladores oficiais com verificação de compatibilidade.","f4.t":"Versões do Minecraft","f4.d":"Lista completa de versões do piston-meta: releases, snapshots e antigas, busca e filtros, selos «Última release» e «Instalada», tamanho e Java necessária.","f5.t":"«Novidades»","f5.d":"Mudanças da versão da wiki russa do Minecraft: novidades, mudanças e correções — com cache de 7 dias.","f6.t":"Java e downloads","f6.d":"Baixa sozinho o JRE Temurin necessário, verifica os SHA-1 e mostra o progresso; o exe portátil não instala nada.","start.h2":"Início","start.lead":"Exe portátil para Windows 10/11 x64 (cerca de 90 MB) — sem instalação.","start.s1":"Baixe Kubolit-1.0.0.exe das releases do GitHub.","start.s2":"Execute o arquivo — o launcher está pronto; configurações e jogo ficam em %APPDATA%\\Kubolit\\.","start.s3":"Entre com Microsoft, Ely.by ou conta offline e crie uma instância: escolha a versão e o loader.","start.s4":"Do código: npm install e depois npm start (requer Node.js 18+); build do exe: npm run dist.","start.note":"A build não é assinada digitalmente — o SmartScreen pode avisar no primeiro start. Não há atualizações automáticas no exe.","data.h2":"Onde ficam os dados","data.p":"Configurações, conta, cache de «Novidades» e pasta do jogo em <code>%APPDATA%\\Kubolit\\</code> (ou o caminho de <code>KUBOLIT_USER_DATA</code>): versões, bibliotecas, recursos e Java comuns em <code>game\\</code>, instâncias em <code>game\\instances\\&lt;instância&gt;\\.minecraft</code>.","data.note":"Nome anterior do launcher — Minimal Launcher: no primeiro start o Kubolit move os dados de %APPDATA%\\Minimal Launcher\\ automaticamente.","foot.releases":"Releases"},"zh":{"page.title":"Kubolit — 简约的 Minecraft 启动器","page.desc":"Kubolit 是基于 Electron 的 Minecraft Java Edition 启动器：支持 Microsoft、Ely.by 和离线账号，Fabric、Quilt、Forge、NeoForge 加载器，类似 Prism Launcher 的实例，以及单个便携 exe。","lang.label":"语言","nav.features":"功能","nav.start":"开始","nav.data":"数据","hero.kicker":"Kubolit 1.0.0 · Windows 10/11 · Minecraft Java Edition","hero.title":"简约的 <span class=\"hl\">Minecraft</span> 启动器","hero.lead":"Kubolit 是基于 Electron 的 Minecraft Java Edition 启动器：支持 Microsoft、Ely.by 和离线账号，Fabric、Quilt、Forge、NeoForge 模组加载器，类似 Prism Launcher 的实例管理——全部集成在单个便携 exe 中。","hero.cta.download":"下载 exe","hero.cta.github":"源代码","hero.fine":"Windows 10/11 x64 · 便携 exe · GPL-3.0-only","hero.card":"实例 · 加载器 · 账号","features.h2":"它能做什么","features.lead":"玩 Minecraft Java Edition 所需的一切——一个窗口，无需安装。","f1.t":"实例","f1.d":"每个实例有自己的版本、加载器、内存、Java、模组、世界和笔记，存放在独立的 .minecraft 文件夹中；公共库和资源不会重复。","f2.t":"账号与皮肤","f2.d":"支持 Microsoft、Ely.by（Device Code Flow）或离线账号登录；Microsoft 账号可更换皮肤——PNG 64×64 或 64×32，经典或纤细。","f3.t":"加载器","f3.d":"Vanilla、Fabric、Quilt、Forge、NeoForge——通过官方 meta API 和安装器安装，并检查版本兼容性。","f4.t":"Minecraft 版本","f4.d":"来自 piston-meta 的完整版本列表：正式版、快照和旧版，支持搜索和筛选、「最新正式版」和「已安装」标记、体积和所需 Java。","f5.t":"「更新内容」","f5.d":"来自俄语 Minecraft Wiki 的版本更新说明：新内容、改动和修复——缓存 7 天。","f6.t":"Java 与下载","f6.d":"自动下载所需的 Temurin JRE，校验 SHA-1 并显示进度；便携 exe 不安装任何东西。","start.h2":"开始","start.lead":"适用于 Windows 10/11 x64 的便携 exe（约 90 MB）——无需安装。","start.s1":"从 GitHub Releases 下载 Kubolit-1.0.0.exe。","start.s2":"直接运行——启动器立即可用；设置和游戏保存在 %APPDATA%\\Kubolit\\。","start.s3":"登录 Microsoft、Ely.by 或离线账号，创建实例：选择版本和加载器。","start.s4":"从源码运行：npm install，然后 npm start（需要 Node.js 18+）；构建 exe：npm run dist。","start.note":"构建未进行数字签名——首次启动时 SmartScreen 可能会提示。exe 没有自动更新。","data.h2":"数据存放位置","data.p":"设置、账号、「更新内容」缓存和游戏文件夹位于 <code>%APPDATA%\\Kubolit\\</code>（或 <code>KUBOLIT_USER_DATA</code> 指定的路径）：公共版本、库、资源和 Java 在 <code>game\\</code>，实例在 <code>game\\instances\\&lt;实例&gt;\\.minecraft</code>。","data.note":"启动器原名 Minimal Launcher：首次启动时 Kubolit 会自动迁移 %APPDATA%\\Minimal Launcher\\ 中的数据。","foot.releases":"发布版本"},"ja":{"page.title":"Kubolit — ミニマルな Minecraft ランチャー","page.desc":"Kubolit は Electron 製の Minecraft Java Edition ランチャー：Microsoft・Ely.by・オフラインのログイン、Fabric・Quilt・Forge・NeoForge のローダー、Prism Launcher 風のインスタンス、1 つのポータブル exe。","lang.label":"言語","nav.features":"機能","nav.start":"はじめに","nav.data":"データ","hero.kicker":"Kubolit 1.0.0 · Windows 10/11 · Minecraft Java Edition","hero.title":"ミニマルな <span class=\"hl\">Minecraft</span> ランチャー","hero.lead":"Kubolit は Electron 製の Minecraft Java Edition ランチャー：Microsoft・Ely.by・オフラインのログイン、Fabric・Quilt・Forge・NeoForge のローダー、Prism Launcher 風のインスタンス管理を 1 つのポータブル exe にまとめました。","hero.cta.download":"exe をダウンロード","hero.cta.github":"ソースコード","hero.fine":"Windows 10/11 x64 · ポータブル exe · GPL-3.0-only","hero.card":"インスタンス · ローダー · アカウント","features.h2":"できること","features.lead":"Minecraft Java Edition を遊ぶために必要なすべてを、1 つのウィンドウに、インストール不要で。","f1.t":"インスタンス","f1.d":"各インスタンスは独自のバージョン、ローダー、メモリ、Java、MOD、ワールド、メモを別の .minecraft フォルダに持ちます。共通のライブラリとアセットは重複しません。","f2.t":"アカウントとスキン","f2.d":"Microsoft・Ely.by（Device Code Flow）・オフラインのログイン。Microsoft のスキン変更は PNG 64×64 または 64×32、クラシック / スリム。","f3.t":"ローダー","f3.d":"Vanilla、Fabric、Quilt、Forge、NeoForge — 公式の meta API とインストーラーで導入し、バージョンとの互換性を確認します。","f4.t":"Minecraft のバージョン","f4.d":"piston-meta の全バージョン一覧：リリース、スナップショット、旧バージョン。検索とフィルター、「最新リリース」「インストール済み」バッジ、サイズと必要な Java。","f5.t":"「更新内容」","f5.d":"ロシア語版 Minecraft Wiki のバージョン変更点：新要素、変更、修正 — 7 日間キャッシュ。","f6.t":"Java とダウンロード","f6.d":"必要な Temurin JRE を自動でダウンロードし、SHA-1 を検証して進捗を表示。ポータブル exe は何もインストールしません。","start.h2":"はじめに","start.lead":"Windows 10/11 x64 向けポータブル exe（約 90 MB）— インストール不要。","start.s1":"GitHub Releases から Kubolit-1.0.0.exe をダウンロードします。","start.s2":"ファイルを実行するだけですぐ使えます。設定とゲームは %APPDATA%\\Kubolit\\ に保存されます。","start.s3":"Microsoft・Ely.by・オフラインのいずれかでログインし、インスタンスを作成：バージョンとローダーを選択。","start.s4":"ソースから：npm install、次に npm start（Node.js 18+ が必要）。exe のビルドは npm run dist。","start.note":"ビルドはデジタル署名されていません — 初回起動時に SmartScreen が警告することがあります。exe に自動更新はありません。","data.h2":"データの保存場所","data.p":"設定、アカウント、「更新内容」キャッシュ、ゲームフォルダは <code>%APPDATA%\\Kubolit\\</code>（または <code>KUBOLIT_USER_DATA</code> のパス）：共通のバージョン、ライブラリ、アセット、Java は <code>game\\</code>、インスタンスは <code>game\\instances\\&lt;インスタンス&gt;\\.minecraft</code>。","data.note":"ランチャーの旧名は Minimal Launcher：初回起動時に %APPDATA%\\Minimal Launcher\\ のデータを Kubolit が自動で移動します。","foot.releases":"リリース"}};
+  var CODES = ["ru", "en", "de", "fr", "es", "pt", "zh", "ja"];
+  var NAMES = {ru: "Русский", en: "English", de: "Deutsch", fr: "Français", es: "Español", pt: "Português", zh: "中文", ja: "日本語"};
+  var cur = "ru";
+  var btn = document.getElementById("langBtn");
+  var menu = document.getElementById("langMenu");
+  var label = document.getElementById("langLabel");
+  function t(k) { return (L[cur] && L[cur][k]) || L.en[k] || k; }
+  function closeMenu() { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); }
+  function applyLang(lg) {
+    if (!L[lg]) lg = "en";
+    cur = lg;
+    document.documentElement.lang = lg;
+    document.title = t("page.title");
+    var md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute("content", t("page.desc"));
+    document.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
+    document.querySelectorAll("[data-i18n-html]").forEach(function (el) { el.innerHTML = t(el.getAttribute("data-i18n-html")); });
+    menu.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-checked", b.getAttribute("data-lang") === lg ? "true" : "false"); });
+    label.textContent = NAMES[lg] || lg;
+    btn.setAttribute("aria-label", t("lang.label"));
+    try { localStorage.setItem("kubolit-lang", lg); } catch (e) {}
+  }
+  CODES.forEach(function (code) {
+    var b = document.createElement("button");
+    b.type = "button"; b.setAttribute("role", "menuitemradio"); b.setAttribute("data-lang", code); b.setAttribute("aria-checked", "false");
+    b.textContent = NAMES[code];
+    b.addEventListener("click", function () { applyLang(code); closeMenu(); btn.focus(); });
+    menu.appendChild(b);
+  });
+  btn.addEventListener("click", function () {
+    var open = menu.hidden; menu.hidden = !open; btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) { var c = menu.querySelector('button[aria-checked="true"]') || menu.querySelector("button"); if (c) c.focus(); }
+  });
+  document.addEventListener("click", function (e) { if (!menu.hidden && !e.target.closest(".lang")) closeMenu(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !menu.hidden) { closeMenu(); btn.focus(); } });
+  var saved = null; try { saved = localStorage.getItem("kubolit-lang"); } catch (e) {}
+  var navLang = (navigator.language || "ru").toLowerCase().slice(0, 2);
+  if (!L[navLang]) navLang = "en";
+  applyLang(saved && L[saved] ? saved : navLang);
+})();
+</script>
+</body>
+</html>

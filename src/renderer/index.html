@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'"
+    />
+    <title>Kubolit</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="titlebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">kubolit</span>
+      </div>
+      <div class="win-controls">
+        <button id="btnMinimize" class="win-btn" type="button" aria-label="Свернуть" title="Свернуть">
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+            <path d="M1 5h8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+          </svg>
+        </button>
+        <button id="btnClose" class="win-btn win-btn-close" type="button" aria-label="Закрыть" title="Закрыть">
+          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+            <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="toolbar" role="toolbar" aria-label="Основные действия">
+      <div class="toolbar-group">
+        <button id="addInstanceBtn" class="tool-btn tool-btn-accent" type="button">
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+            <path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+          <span>Добавить инстанс</span>
+        </button>
+        <button id="launchBtn" class="tool-btn" type="button" disabled>
+          <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4 2.5v11l9-5.5-9-5.5z" fill="currentColor" />
+          </svg>
+          <span id="launchBtnLabel">Запустить</span>
+        </button>
+        <button id="folderBtn" class="tool-btn" type="button" disabled>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1.8 4.2a1 1 0 0 1 1-1h3.1l1.3 1.5h6a1 1 0 0 1 1 1v6.6a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1V4.2z" />
+          </svg>
+          <span>Папка</span>
+        </button>
+      </div>
+      <div class="toolbar-group">
+        <button id="newsBtn" class="tool-btn" type="button" disabled>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 2.8h8.2a1 1 0 0 1 1 1V13H4.2a1.2 1.2 0 0 1-1.2-1.2V2.8zM3 13a1.2 1.2 0 0 1 1.2-1.2h8M5.6 5.4h4.2M5.6 7.8h3" />
+          </svg>
+          <span>Что нового</span>
+        </button>
+        <button id="accountButton" class="tool-btn" type="button">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+            <circle cx="8" cy="5.4" r="2.6" />
+            <path d="M2.8 13.6c.7-2.5 2.8-4 5.2-4s4.5 1.5 5.2 4" />
+          </svg>
+          <span>Аккаунт</span>
+        </button>
+        <button id="settingsButton" class="tool-btn" type="button">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="2.1" />
+            <path d="M8 1.6v1.7M8 12.7v1.7M1.6 8h1.7M12.7 8h1.7M3.5 3.5l1.2 1.2M11.3 11.3l1.2 1.2M12.5 3.5l-1.2 1.2M4.7 11.3l-1.2 1.2" />
+          </svg>
+          <span>Настройки</span>
+        </button>
+      </div>
+    </div>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <div class="side-switch" role="tablist" aria-label="Разделы">
+          <button id="sideTabInstances" class="side-tab" type="button" role="tab" data-side="instances" aria-selected="true">Инстансы</button>
+          <button id="sideTabVersions" class="side-tab" type="button" role="tab" data-side="versions" aria-selected="false">Версии</button>
+          <button id="sideTabAccount" class="side-tab" type="button" role="tab" data-side="account" aria-selected="false">Аккаунт</button>
+        </div>
+
+        <div id="sideInstances" class="side-pane">
+          <div class="sidebar-head">
+            <span>Инстансы</span>
+            <span id="instanceCount" class="count">0</span>
+          </div>
+          <div id="instanceList" class="instance-list" role="listbox" aria-label="Список инстансов"></div>
+        </div>
+
+        <div id="sideVersions" class="side-pane" hidden>
+          <div class="sidebar-head">
+            <span>Версии Minecraft</span>
+          </div>
+          <div class="ver-search-row">
+            <input id="verSearch" class="input ver-search" type="text" placeholder="Поиск: 26.4, 1.21, 1.8…" autocomplete="off" spellcheck="false" />
+            <button id="verRefresh" class="icon-btn ver-refresh" type="button" title="Обновить список с сервера Mojang" aria-label="Обновить список версий">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M13.4 8a5.4 5.4 0 1 1-1.6-3.8M13.4 2.4v2.8h-2.8" />
+              </svg>
+            </button>
+          </div>
+          <div id="verFilters" class="ver-filters" role="group" aria-label="Фильтр версий">
+            <button class="vfilter" type="button" data-filter="release" aria-pressed="true">Релизы <span class="vcount" data-count="release"></span></button>
+            <button class="vfilter" type="button" data-filter="snapshot" aria-pressed="false">Снапшоты <span class="vcount" data-count="snapshot"></span></button>
+            <button class="vfilter" type="button" data-filter="old" aria-pressed="false">Старые <span class="vcount" data-count="old"></span></button>
+            <button class="vfilter" type="button" data-filter="all" aria-pressed="false">Все <span class="vcount" data-count="all"></span></button>
+            <button class="vfilter" type="button" data-filter="installed" aria-pressed="false">Установленные <span class="vcount" data-count="installed"></span></button>
+          </div>
+          <div id="verList" class="ver-list" role="listbox" aria-label="Список версий"></div>
+        </div>
+
+        <div id="sideAccount" class="side-pane" hidden>
+          <div class="sidebar-head">
+            <span>Профиль</span>
+          </div>
+          <div id="sideAccountCard" class="side-account-card"></div>
+        </div>
+
+        <div class="sidebar-foot">
+          <div class="side-status" title="Установленная или доступная Java">
+            <span id="javaDot" class="status-dot"></span>
+            <span class="side-status-name">Java</span>
+            <span id="javaStatus" class="side-status-val">…</span>
+          </div>
+          <div class="side-status" title="Связь с серверами Mojang (piston-meta.mojang.com)">
+            <span id="mojangDot" class="status-dot"></span>
+            <span class="side-status-name">Mojang</span>
+            <span id="mojangStatus" class="side-status-val">…</span>
+          </div>
+          <p class="side-note">Самостоятельный лаунчер: файлы игры и среды Java — с официальных серверов Mojang.</p>
+        </div>
+      </aside>
+
+      <section class="content">
+        <div id="emptyState" class="empty-state" hidden>
+          <div class="empty-mark" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+              <path d="M16 3.5l11 6.2v12.6L16 28.5 5 22.3V9.7L16 3.5z" />
+              <path d="M5 9.7l11 6.3 11-6.3M16 16v12.5" />
+            </svg>
+          </div>
+          <h2>Пока нет ни одного инстанса</h2>
+          <p>Инстанс — это отдельная сборка Minecraft: своя версия, загрузчик модов, моды, миры и настройки. Библиотеки, ресурсы и Java при этом общие.</p>
+          <button id="emptyCreateBtn" class="btn primary" type="button">Создать первый инстанс</button>
+        </div>
+
+        <div id="instanceView" class="instance-view" hidden>
+          <div class="inst-header">
+            <div id="instIcon" class="inst-icon inst-icon-lg" aria-hidden="true"></div>
+            <div class="inst-head-text">
+              <h1 id="instName" class="inst-title"></h1>
+              <div id="instSubtitle" class="inst-subtitle"></div>
+            </div>
+            <button id="instPlayBtn" class="btn primary inst-play" type="button">
+              <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4 2.5v11l9-5.5-9-5.5z" fill="currentColor" />
+              </svg>
+              <span id="instPlayLabel">Играть</span>
+            </button>
+          </div>
+
+          <nav class="tabs" role="tablist" aria-label="Разделы инстанса">
+            <button class="tab" type="button" role="tab" data-tab="overview" aria-selected="true">Обзор</button>
+            <button class="tab" type="button" role="tab" data-tab="mods" aria-selected="false">Моды <span id="modsCount" class="tab-count" hidden></span></button>
+            <button class="tab" type="button" role="tab" data-tab="worlds" aria-selected="false">Миры <span id="worldsCount" class="tab-count" hidden></span></button>
+            <button class="tab" type="button" role="tab" data-tab="notes" aria-selected="false">Заметки</button>
+            <button class="tab" type="button" role="tab" data-tab="settings" aria-selected="false">Настройки</button>
+          </nav>
+
+          <div class="tab-panels">
+            <!-- Обзор -->
+            <div id="tab-overview" class="tab-panel" role="tabpanel">
+              <div class="overview-grid">
+                <section class="card launch-card">
+                  <div class="card-title">Запуск</div>
+                  <div class="launch-actions">
+                    <button id="overviewPlay" class="play-btn" type="button">
+                      <span id="overviewPlayLabel">Играть</span>
+                      <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M4 2.5v11l9-5.5-9-5.5z" fill="currentColor" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div id="progressWrap" class="progress" hidden>
+                    <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+                    <div class="progress-row">
+                      <span id="progressDetail" class="progress-detail"></span>
+                      <span id="progressPercent" class="progress-percent"></span>
+                    </div>
+                  </div>
+                  <div class="quick-links">
+                    <button id="changelogButton" class="link-btn" type="button">Что нового в этой версии</button>
+                  </div>
+                </section>
+
+                <section class="card info-card">
+                  <div class="card-title">Об инстансе</div>
+                  <dl class="info-list">
+                    <dt>Minecraft</dt>
+                    <dd id="infoMc"></dd>
+                    <dt>Загрузчик</dt>
+                    <dd id="infoLoader"></dd>
+                    <dt>Память</dt>
+                    <dd id="infoMemory"></dd>
+                    <dt>Последний запуск</dt>
+                    <dd id="infoLastPlayed"></dd>
+                    <dt>Папка игры</dt>
+                    <dd id="infoDir" class="mono info-dir"></dd>
+                  </dl>
+                  <div class="card-actions">
+                    <button id="overviewFolderBtn" class="btn" type="button">Открыть папку</button>
+                    <button id="overviewModsBtn" class="btn" type="button">Моды</button>
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <!-- Моды -->
+            <div id="tab-mods" class="tab-panel" role="tabpanel" hidden>
+              <div class="panel-toolbar">
+                <div id="modsHint" class="panel-hint"></div>
+                <div class="panel-actions">
+                  <button id="addModsBtn" class="btn primary" type="button">Добавить моды…</button>
+                  <button id="refreshModsBtn" class="btn" type="button">Обновить</button>
+                </div>
+              </div>
+              <div id="modsNotice" class="notice" hidden></div>
+              <div id="modsList" class="item-list"></div>
+            </div>
+
+            <!-- Миры -->
+            <div id="tab-worlds" class="tab-panel" role="tabpanel" hidden>
+              <div class="panel-toolbar">
+                <div class="panel-hint">Сохранения из папки <span class="mono">saves</span> этого инстанса.</div>
+                <div class="panel-actions">
+                  <button id="refreshWorldsBtn" class="btn" type="button">Обновить</button>
+                </div>
+              </div>
+              <div id="worldsList" class="item-list"></div>
+            </div>
+
+            <!-- Заметки -->
+            <div id="tab-notes" class="tab-panel" role="tabpanel" hidden>
+              <div class="panel-toolbar">
+                <div class="panel-hint">Заметки хранятся в описании инстанса и видны только вам.</div>
+                <div class="panel-actions">
+                  <span id="notesStatus" class="save-status"></span>
+                  <button id="saveNotesBtn" class="btn primary" type="button">Сохранить</button>
+                </div>
+              </div>
+              <textarea id="notesArea" class="notes-area" placeholder="Например: список модов, сборка для сервера, что проверить перед запуском…" spellcheck="false"></textarea>
+            </div>
+
+            <!-- Настройки инстанса -->
+            <div id="tab-settings" class="tab-panel" role="tabpanel" hidden>
+              <div class="inst-settings">
+                <div class="setting">
+                  <label class="field-label" for="instNameInput">Название инстанса</label>
+                  <div class="row">
+                    <input id="instNameInput" class="input" type="text" maxlength="60" autocomplete="off" spellcheck="false" />
+                    <button id="renameInstanceBtn" class="btn" type="button">Переименовать</button>
+                  </div>
+                  <p class="hint">При переименовании меняется и папка инстанса. Игра при этом должна быть закрыта.</p>
+                </div>
+
+                <div class="setting">
+                  <label class="field-label">Оперативная память</label>
+                  <div class="row memory-row">
+                    <input id="instMemoryRange" type="range" min="512" max="16384" step="128" />
+                    <span id="instMemoryValue" class="mono memory-value">2048 МБ</span>
+                  </div>
+                  <div class="row row-between">
+                    <span id="instMemoryHint" class="hint"></span>
+                    <button id="instMemoryReset" class="link-btn" type="button" hidden>Как в общих настройках</button>
+                  </div>
+                </div>
+
+                <div class="setting">
+                  <label class="field-label" for="instJavaInput">Java</label>
+                  <div class="row">
+                    <input id="instJavaInput" class="input mono" type="text" placeholder="Автоматически (общая настройка)" readonly />
+                    <button id="instPickJava" class="btn" type="button">Выбрать…</button>
+                  </div>
+                  <button id="instResetJava" class="link-btn" type="button">Автоматический выбор</button>
+                </div>
+
+                <div class="setting">
+                  <button id="instOpenFolder" class="btn" type="button">Открыть папку инстанса</button>
+                </div>
+
+                <div class="setting danger-zone">
+                  <label class="field-label">Удаление</label>
+                  <p class="hint">Будут удалены папка инстанса, его моды, миры и заметки. Общие версии, библиотеки и ресурсы останутся.</p>
+                  <button id="deleteInstanceBtn" class="btn danger" type="button">Удалить инстанс</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="versionsView" class="versions-view" hidden>
+          <div class="vv-inner">
+            <div class="vv-eyebrow">Выбранная версия</div>
+            <div class="vv-head">
+              <h1 id="vvId" class="vv-id">—</h1>
+              <div id="vvBadges" class="vv-badges"></div>
+            </div>
+
+            <div class="vv-grid">
+              <div class="vv-card">
+                <div class="vv-card-label">Дата выхода</div>
+                <div id="vvDate" class="vv-card-value">—</div>
+                <div id="vvDateSub" class="vv-card-sub"></div>
+              </div>
+              <div class="vv-card">
+                <div class="vv-card-label">Java</div>
+                <div id="vvJava" class="vv-card-value">—</div>
+                <div id="vvJavaSub" class="vv-card-sub"></div>
+              </div>
+              <div class="vv-card">
+                <div class="vv-card-label">Объём</div>
+                <div id="vvSize" class="vv-card-value">—</div>
+                <div id="vvSizeSub" class="vv-card-sub"></div>
+              </div>
+              <div class="vv-card">
+                <div class="vv-card-label">Ресурсы</div>
+                <div id="vvAssets" class="vv-card-value">—</div>
+                <div id="vvAssetsSub" class="vv-card-sub"></div>
+              </div>
+            </div>
+
+            <div class="vv-actions">
+              <button id="vvPlay" class="vv-play-btn" type="button" disabled>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                  <path d="M4 2.5v11l9-5.5-9-5.5z" fill="currentColor" />
+                </svg>
+                <span id="vvPlayLabel">Играть</span>
+              </button>
+              <button id="vvSecondary" class="btn vv-secondary" type="button" hidden>Открыть инстанс</button>
+            </div>
+            <div id="vvCaption" class="vv-caption"></div>
+
+            <div class="vv-links">
+              <button id="vvChangelog" class="link-btn" type="button">Что нового в этой версии</button>
+              <button id="vvLoaderLink" class="link-btn" type="button">Создать инстанс с загрузчиком…</button>
+            </div>
+            <div id="vvNote" class="vv-note" hidden></div>
+          </div>
+        </div>
+
+        <div id="accountView" class="account-view" hidden>
+          <div class="acc-inner">
+            <div class="vv-eyebrow">Аккаунт и скин</div>
+            <h1 class="acc-title">Мой профиль</h1>
+            <div id="accPane"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="statusbar">
+      <button id="statusAccount" class="status-account" type="button" title="Аккаунт">
+        <span id="avatar" class="avatar avatar-sm" aria-hidden="true"></span>
+        <span id="accountName" class="status-account-name">Войти в аккаунт</span>
+      </button>
+      <div class="status-progress">
+        <div class="status-track"><div id="statusFill" class="status-fill"></div></div>
+        <span id="statusText" class="status-text">Готово</span>
+        <span id="statusPercent" class="status-percent"></span>
+      </div>
+      <span id="statusVersion" class="status-version"></span>
+    </footer>
+
+    <!-- Добавление инстанса -->
+    <div id="addInstanceOverlay" class="overlay" hidden>
+      <section class="sheet sheet-md" role="dialog" aria-modal="true" aria-labelledby="addInstanceTitle">
+        <div class="sheet-head">
+          <h2 id="addInstanceTitle">Новый инстанс</h2>
+          <button class="icon-btn sheet-close" type="button" data-close="addInstanceOverlay" aria-label="Закрыть">
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M2.5 2.5l9 9M11.5 2.5l-9 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div class="sheet-body">
+          <div class="setting">
+            <label class="field-label" for="newName">Название</label>
+            <input id="newName" class="input" type="text" maxlength="60" placeholder="Например, Сборка с модами" autocomplete="off" spellcheck="false" />
+          </div>
+
+          <div class="setting">
+            <label class="field-label" for="newVersionSearch">Версия Minecraft</label>
+            <div class="version-picker">
+              <input id="newVersionSearch" class="input" type="text" placeholder="Поиск версии" autocomplete="off" spellcheck="false" />
+              <div id="newVersionList" class="version-list version-list-box" role="listbox" aria-label="Версии Minecraft"></div>
+              <label class="check">
+                <input id="newSnapshots" type="checkbox" />
+                <span class="check-box" aria-hidden="true"></span>
+                <span>Снапшоты и старые версии</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="setting">
+            <label class="field-label">Загрузчик</label>
+            <div class="loader-bar">
+              <div class="loader-chips" id="newLoaderChips" role="group" aria-label="Загрузчик">
+                <button type="button" class="chip" data-loader="vanilla" aria-pressed="true">Ванилла</button>
+                <button type="button" class="chip" data-loader="fabric" aria-pressed="false" disabled>Fabric</button>
+                <button type="button" class="chip" data-loader="quilt" aria-pressed="false" disabled>Quilt</button>
+                <button type="button" class="chip" data-loader="forge" aria-pressed="false" disabled>Forge</button>
+                <button type="button" class="chip" data-loader="neoforge" aria-pressed="false" disabled>NeoForge</button>
+              </div>
+              <select id="newLoaderVersion" class="loader-version" aria-label="Версия загрузчика" hidden></select>
+            </div>
+          </div>
+
+          <div id="newInstanceError" class="error-text" hidden></div>
+
+          <div class="sheet-actions">
+            <button class="btn" type="button" data-close="addInstanceOverlay">Отмена</button>
+            <button id="createInstanceBtn" class="btn primary" type="button">Создать инстанс</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Настройки лаунчера -->
+    <div id="settingsOverlay" class="overlay" hidden>
+      <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <div class="sheet-head">
+          <h2 id="settingsTitle">Настройки лаунчера</h2>
+          <button class="icon-btn sheet-close" type="button" data-close="settingsOverlay" aria-label="Закрыть">
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M2.5 2.5l9 9M11.5 2.5l-9 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div class="sheet-body">
+          <div class="setting">
+            <label class="field-label" for="gameDirInput">Папка данных лаунчера</label>
+            <div class="row">
+              <input id="gameDirInput" class="input mono" type="text" readonly />
+              <button id="pickGameDir" class="btn" type="button">Изменить</button>
+            </div>
+            <p class="hint">Здесь хранятся общие версии, библиотеки, ресурсы, Java и папка <span class="mono">instances</span> со всеми инстансами.</p>
+          </div>
+          <div class="setting">
+            <label class="field-label" for="memoryRange">Оперативная память по умолчанию</label>
+            <div class="row memory-row">
+              <input id="memoryRange" type="range" min="1024" max="16384" step="256" />
+              <span id="memoryValue" class="mono memory-value">2048 МБ</span>
+            </div>
+            <p class="hint">Используется для инстансов, у которых не задана своя память.</p>
+          </div>
+          <div class="setting">
+            <label class="field-label" for="javaPathInput">Java по умолчанию</label>
+            <div class="row">
+              <input id="javaPathInput" class="input mono" type="text" placeholder="Автоматически" readonly />
+              <button id="pickJava" class="btn" type="button">Выбрать…</button>
+            </div>
+            <button id="resetJava" class="link-btn" type="button">Автоматический выбор</button>
+          </div>
+          <div class="setting">
+            <button id="openGameDir" class="btn wide" type="button">Открыть папку данных</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Что нового -->
+    <div id="changelogOverlay" class="overlay" hidden>
+      <section class="sheet sheet-wide" role="dialog" aria-modal="true" aria-labelledby="changelogTitle">
+        <div class="sheet-head">
+          <h2 id="changelogTitle">Что нового</h2>
+          <button class="icon-btn sheet-close" type="button" data-close="changelogOverlay" aria-label="Закрыть">
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M2.5 2.5l9 9M11.5 2.5l-9 9" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div id="changelogBody" class="sheet-body changelog-body"></div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+    <script src="app.js"></script>
+  </body>
+</html>
